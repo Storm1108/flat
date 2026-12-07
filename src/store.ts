@@ -2,11 +2,17 @@ import {create} from 'zustand'
 import {base, decodeProject, type Item, type Project} from './model'
 
 const storageKey='studio-23.5-v1'
+const layoutRevision=2
 type Saved={id:string;project:Project}
 function load():{project:Project;variants:Saved[]}{
   try{
     const data=JSON.parse(localStorage.getItem(storageKey)??'null')
-    if(data)return {project:decodeProject(JSON.stringify(data.project)),variants:data.variants.map((s:Saved)=>({id:s.id,project:decodeProject(JSON.stringify(s.project))}))}
+    if(data){
+      const project=decodeProject(JSON.stringify(data.project))
+      const variants=data.variants.map((s:Saved)=>({id:s.id,project:decodeProject(JSON.stringify(s.project))}))
+      if(data.layoutRevision===layoutRevision)return {project,variants}
+      return {project:structuredClone(base),variants:[...variants,{id:'previous-layout',project:{...project,name:'До обновления · '+project.name}}]}
+    }
   }catch{/* A damaged or unavailable cache leaves the reference layout accessible. */}
   return {project:structuredClone(base),variants:[]}
 }
@@ -53,5 +59,5 @@ export function activeItems(p:Project){
 }
 useStudio.subscribe(({project,variants},previous)=>{
   if(project===previous.project&&variants===previous.variants)return
-  try{localStorage.setItem(storageKey,JSON.stringify({project,variants}))}catch{/* JSON export remains available. */}
+  try{localStorage.setItem(storageKey,JSON.stringify({project,variants,layoutRevision}))}catch{/* JSON export remains available. */}
 })

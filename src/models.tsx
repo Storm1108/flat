@@ -34,7 +34,7 @@ function Disk({at,r,length,color,axis='z'}:{at:Vec;r:number;length:number;color:
   return <mesh position={mVec(at)} rotation={[axis==='z'?Math.PI/2:0,0,0]} castShadow receiveShadow><cylinderGeometry args={[meters(r),meters(r),meters(length),24]}/><meshStandardMaterial color={color} roughness={.38}/></mesh>
 }
 
-export function ObjectModel({o,p,selected,onSelect}:{o:Item;p:Project;selected:boolean;onSelect:(point:Vector3)=>void}){
+export function ObjectModel({o,p,selected,onSelect,oakMap}:{o:Item;p:Project;selected:boolean;onSelect:(point:Vector3)=>void;oakMap?:Texture}){
   const {w,h,d}=o, finish=o.color??p.materials[o.material]??'#f3eee6', black=p.materials.black, wood=p.materials.wood
   const front=d/2, open=o.opening*Math.PI/200, side=o.hinge??1
   const box=(W:number,H:number,D:number,x=0,y=H/2,z=0,color=finish,radius=0)=><Box size={[W,H,D]} at={[x,y,z]} color={color} radius={radius}/>
@@ -52,6 +52,25 @@ export function ObjectModel({o,p,selected,onSelect}:{o:Item;p:Project;selected:b
   }
   let content:ReactNode
   switch(o.kind){
+    case 'counter':
+    case 'backsplash':
+      content=<Box size={[w,h,d]} at={[0,h/2,0]} color={finish} texture={oakMap} tileMeters={2.2}/>
+      break
+    case 'dublinHall': {
+      const cabinet=w*.53, seat=w-cabinet, right=cabinet/2, left=-seat/2
+      const seatY=460, topY=h-410, oak='#ba9f80'
+      content=<>{box(w,38,d,0,19,0,oak)}{box(cabinet,h-38,d,left,(h+38)/2,0,oak)}
+        {face(left,(h+38)/2,cabinet-4,h-42,'#e1e0dc')}
+        {box(seat,h-38,19,right,(h+38)/2,-front+10,oak)}
+        {box(seat,seatY-38,d,right,(seatY+38)/2,0,oak)}
+        {face(right,(seatY+38)/2,seat-4,seatY-42,'#e1e0dc')}
+        {box(seat-15,37,d-25,right,seatY+18,0,'#e6e2da',9)}
+        {box(seat,h-topY,d,right,(h+topY)/2,0,oak)}
+        {face(right,(h+topY)/2,seat-4,h-topY-4,'#e1e0dc')}
+        {Array.from({length:10},(_,i)=><Box key={i} size={[13,topY-seatY-40,18]} at={[right+(i-4.5)*seat/11,(topY+seatY+40)/2,-front+27]} color={oak}/>)}
+        {[-1,0,1].map(i=><Box key={i} size={[13,38,28]} at={[right+i*seat/4,topY-120,-front+48]} color={black} radius={3}/>)}</>
+      break
+    }
     case 'bed':
       content=<>{box(w,230,d,0,185,0,wood,15)}{box(w,190,d-65,0,386,12,'#e6ded2',38)}
         {box(w,52,d*.70,0,498,d*.12,finish,25)}{box(w,65,d*.23,0,512,d*.30,'#c4b299',18)}
@@ -138,7 +157,7 @@ export function ObjectModel({o,p,selected,onSelect}:{o:Item;p:Project;selected:b
       break
     }
     case 'laundry':
-      content=<>{carcass(33,1)}{box(w,22,d,0,h-11,0)}{box(w,40,d-30,0,20,-10)}
+      content=<>{[-1,1].map(s=><Box key={s} size={[17,h,d-22]} at={[s*(w/2-8.5),h/2,-11]} color={finish}/>)}{box(w,22,d,0,h-11,0)}
         {[-1,1].map(s=><group key={s}>{door(s*(w/2-7),s,w/2-4,h-58,42,11,finish,box(12,125,20,-s*(w/2-43),h*.55,20,black,4))}</group>)}</>
       break
     case 'washer':
@@ -173,10 +192,10 @@ export function ObjectModel({o,p,selected,onSelect}:{o:Item;p:Project;selected:b
         {box(w*.23,1,6,0,h+4,d*.41,'#8d9491')}</>
       break
     case 'sink':
-      content=<>{box(w,16,d,0,47,0,'#9fa6a6',10)}{box(w*.83,17,d*.72,0,56,d*.055,'#586364',12)}
-        <Disk at={[0,111,-d*.36]} r={15} length={131} color="#aeb5b5" axis="y"/>
-        <Disk at={[0,166,-d*.21]} r={13} length={d*.33} color="#adb3b3"/>
-        <Disk at={[0,147,-d*.05]} r={12} length={45} color="#aeb5b5" axis="y"/></>
+      content=<>{box(w,16,d,0,47,0,'#252629',10)}{box(w*.83,17,d*.72,0,56,d*.055,'#18191a',12)}
+        <Disk at={[0,111,-d*.36]} r={15} length={131} color={black} axis="y"/>
+        <Disk at={[0,166,-d*.21]} r={13} length={d*.33} color={black}/>
+        <Disk at={[0,147,-d*.05]} r={12} length={45} color={black} axis="y"/></>
       break
     case 'ovenCab':
       content=<>{carcass(0,0)}{face(0,81,w-4,158)}{pull(0,119)}</>
@@ -185,13 +204,13 @@ export function ObjectModel({o,p,selected,onSelect}:{o:Item;p:Project;selected:b
       content=<>{carcass(0,0)}{[0,1,2].map(i=><group key={i}>{face(0,h*(i+.5)/3,w-4,h/3-4)}{pull(0,h*(i+.78)/3)}</group>)}</>
       break
     case 'upper':
-      content=<>{carcass(0,1,true)}
-        {o.id==='upper11'?<>{face(0,(h+300)/2,w-4,h-304)}{pull(0,330)}</>:
+      content=<>{carcass(0,1,o.id!=='upper11')}
+        {o.id==='upper11'?<>{box(w-34,18,d-18,0,380,-9)}{face(0,(h+389)/2,w-4,h-393)}{pull(0,400)}</>:
           o.id==='upper10'?<>{face(0,(h+24)/2,w-4,h-28)}{pull(0,62)}</>:
           <>{face(0,h/2,w-4,h-4)}{pull(0,Math.max(48,h*.12))}</>}</>
       break
     case 'cabinet':
-      content=<>{carcass(0,0,true)}{face(0,h/2,w-4,h-5)}{pull(0,h-60)}</>
+      content=<>{carcass(0,0,true)}{o.id==='sinkCab'?[-1,1].map(side=><group key={side}>{face(side*w/4,h/2,w/2-4,h-5)}{pull(side*w/4,h-10)}</group>):<>{face(0,h/2,w-4,h-5)}{pull(0,h-10)}</>}</>
       break
     default:
       content=box(w,h,d,0,h/2,0,finish)

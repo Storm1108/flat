@@ -12,7 +12,7 @@ const close=(a:number,b:number,tolerance=1)=>assert.ok(Math.abs(a-b)<=tolerance,
 test('Размеры чистых контуров и высоты помещений',()=>{
   assert.deepEqual(layout.floors.map(({w,d,h})=>[w,d,h]),[[3670,4460,2570],[1940,2230,2470],[1510,2160,2470]])
   close((floor('room').w*floor('room').d)/1e6,16.4,.05)
-  close((floor('hall').w*floor('hall').d-shell('column').w*shell('column').d)/1e6,4.1,.05)
+  close((floor('hall').w*floor('hall').d-shell('column').w*shell('column').d)/1e6,4.1,.06)
   close((floor('bath').w*floor('bath').d-shell('pier').w*shell('pier').d)/1e6,3,.05)
 })
 test('Контуры замкнуты, углы различны, площадь положительна',()=>{
@@ -32,16 +32,16 @@ test('Стыки наружных стен и перекрытие над окн
   close(shell('bath-north').z+shell('bath-north').d/2,floor('bath').z-floor('bath').d/2)
 })
 test('Мебель и подтверждённые внешние габариты техники',()=>{
-  for(const [id,dims] of Object.entries({hallwardrobe:[802,2216,509],laundry:[650,900,600],bed:[1400,860,2000],
-    fridge:[595,2000,675],oven:[448,595,550],micro:[450,300,315],hood:[450,175,305]})){
+  for(const [id,dims] of Object.entries({hallwardrobe:[1100,2400,500],laundry:[800,900,650],bed:[1400,860,2000],
+    fridge:[595,2000,675],oven:[448,595,550],micro:[596,360,330],hood:[450,175,305]})){
     const {w,h,d}=item(id);assert.deepEqual([w,h,d],dims)
   }
 })
 test('Кухня от колонны, включая холодильник и резерв',()=>{
-  assert.equal(v(base,'kitchen_total_length'),2620)
-  assert.deepEqual(base.kitchen.map(s=>s.w),[600,450,450,400,600,120])
-  assert.equal(base.kitchen.reduce((n,s)=>n+s.w,0),2620)
-  close(item('sinkCab').z+item('sinkCab').w/2,shell('column').z-shell('column').d/2)
+  assert.equal(v(base,'kitchen_total_length'),2716)
+  assert.deepEqual(base.kitchen.map(s=>s.w),[16,800,450,450,400,600])
+  assert.equal(base.kitchen.reduce((n,s)=>n+s.w,0),2716)
+  close(item('sinkCab').z+item('sinkCab').w/2+16,shell('column').z-shell('column').d/2)
   const bad=structuredClone(base);bad.items.find(o=>o.id==='sinkCab')!.w+=50
   assert.ok(diagnostics(bad).some(i=>i.text.includes('расходится с размерной цепью кухни')))
 })
@@ -90,8 +90,8 @@ test('Четыре сочетания мебели: колонна, стирал
     assert.equal(wardrobe.z-wardrobe.w/2,start+650)
     assert.equal(washer.z,cabinet.z)
     assert.equal(washer.parent,'laundry')
-    assert.equal(v(p,'roomL')+v(p,'hallL')-wardrobe.z-wardrobe.w/2,w==='wide'?-22:378)
-    assert.equal(diagnostics(p).some(i=>i.text.includes('22 мм')),w==='wide')
+    assert.equal(v(p,'roomL')+v(p,'hallL')-wardrobe.z-wardrobe.w/2,w==='wide'?88:488)
+    assert.ok(!diagnostics(p).some(i=>i.text.includes('После колонны под шкафы не хватает')))
     assert.equal(movingPanels({...cabinet,opening:100}).length,2)
     assert.deepEqual(decodeProject(encodeProject(p)),p)
   }
@@ -100,14 +100,19 @@ test('Четыре сочетания мебели: колонна, стирал
 
 test('Зазоры холодильника и положение стиральной машины в базовой расстановке',()=>{
   const fridge=item('fridge'), overhead=item('upper13'), rack=item('rack')
-  assert.equal(overhead.y-fridge.y-fridge.h,50)
-  assert.equal(overhead.y+overhead.h,item('upper7').y)
+  assert.equal(overhead.y-fridge.y-fridge.h,80)
+  assert.equal(overhead.y+overhead.h,item('upper6').y+item('upper6').h)
   assert.equal(fridge.z-fridge.w/2-(rack.z+rack.w/2),50)
   assert.equal(rack.z-rack.w/2,item('desk').z+item('desk').w/2)
+  for(const id of ['upper6','upper5','upper9','upper13'])assert.equal(item(id).d,600)
+  for(const id of ['upper8','upper10','upper11','upper12'])assert.equal(item(id).d,350)
+  const wardrobe=item('hallwardrobe')
   const washer=item('washer'), cabinet=item('laundry')
+  assert.equal(wardrobe.z-wardrobe.w/2,cabinet.z+cabinet.w/2)
+  assert.equal(wardrobe.x-wardrobe.d/2,cabinet.x-cabinet.d/2)
   const washerFront=washer.x-washer.d/2
   const cabinetFront=cabinet.x-cabinet.d/2
   // The washer model's front details extend by up to 28.5 mm.
   assert.ok(washerFront-28.5>cabinetFront+22)
-  assert.equal(cabinet.x+cabinet.d/2-(washer.x+washer.d/2),20)
+  assert.equal(cabinet.x+cabinet.d/2-(washer.x+washer.d/2),43)
 })

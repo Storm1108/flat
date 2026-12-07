@@ -38,6 +38,26 @@ function woodTexture(){
   return tex
 }
 
+function maduroTexture(){
+  const canvas=document.createElement('canvas')
+  canvas.width=1024;canvas.height=256
+  const ctx=canvas.getContext('2d')!
+  ctx.fillStyle='#efe5d9';ctx.fillRect(0,0,1024,256)
+  for(let i=0;i<256;i++){
+    ctx.strokeStyle=i%3?'#8f634229':'#fff9ee66'
+    ctx.beginPath()
+    for(let x=0;x<=1024;x+=8){
+      const bend=Math.sin(x*Math.PI/512+i*.11)*2+Math.sin(x*Math.PI/256+i*.043)
+      if(x===0)ctx.moveTo(x,i+bend);else ctx.lineTo(x,i+bend)
+    }
+    ctx.stroke()
+  }
+  const texture=new CanvasTexture(canvas)
+  texture.colorSpace=SRGBColorSpace
+  texture.wrapS=RepeatWrapping;texture.wrapT=RepeatWrapping;texture.anisotropy=4
+  return texture
+}
+
 function Glazing({opening:o,p}:{opening:Solid;p:Project}){
   const map=useTexture(asset('window-view.jpg'))
   const gl=useThree(s=>s.gl)
@@ -159,7 +179,7 @@ function WallVisibility({side,cutaway,center,children}:{side:string;cutaway:bool
 }
 
 function SceneContent({p,walkInput,mode,view,selected,measure,points,setPoint,select}:SceneProps){
-  const layout=useMemo(()=>geometry(p),[p]), floorMap=useMemo(woodTexture,[])
+  const layout=useMemo(()=>geometry(p),[p]), floorMap=useMemo(woodTexture,[]), oakMap=useMemo(maduroTexture,[])
   const [wallpaper,setWallpaper]=useState<Texture>()
   useEffect(()=>{
     let active=true
@@ -172,7 +192,7 @@ function SceneContent({p,walkInput,mode,view,selected,measure,points,setPoint,se
   },[])
   const gl=useThree(s=>s.gl)
   useLayoutEffect(()=>{gl.shadowMap.needsUpdate=true},[gl,p,view,mode])
-  useEffect(()=>()=>floorMap.dispose(),[floorMap])
+  useEffect(()=>()=>{floorMap.dispose();oakMap.dispose()},[floorMap,oakMap])
   const evening=p.settings.light==='evening'
   const show=(s:Solid)=>view.walls.includes(s.wall??'')
   const cent:[number,number]=[meters(v(p,'roomW')/2),meters((v(p,'roomL')+v(p,'hallL'))/2)]
@@ -216,7 +236,7 @@ function SceneContent({p,walkInput,mode,view,selected,measure,points,setPoint,se
       {s.id==='vent'&&Array.from({length:10},(_,i)=><Box key={i} at={[s.x,s.y+14+i*s.h*.08,s.z-s.d/2-1]} size={[s.w*.80,3,3]} color="#89908b"/>)}
     </group>)}
     {view.duct&&p.duct.slice(1).map((b,i)=><CylinderBetween key={i} a={p.duct[i]} b={b} d={v(p,'ductD')} metal={p.materials.metal}/>)}
-    {activeItems(p).map(o=><ObjectModel key={o.id} o={o} p={p} selected={o.id===selected&&!measure} onSelect={pt=>hit(pt,o.id)}/>)}
+    {activeItems(p).map(o=><ObjectModel key={o.id} o={o} p={p} oakMap={o.color==='#bf986e'?oakMap:undefined} selected={o.id===selected&&!measure} onSelect={pt=>hit(pt,o.id)}/>)}
     {points.map((pt,i)=><mesh key={i} position={mVec(pt)}><sphereGeometry args={[.023,14,14]}/><meshBasicMaterial color="#116e57" depthTest={false}/></mesh>)}
     {points.length===2&&<Line points={points.map(mVec)} color="#1a9276" lineWidth={3} depthTest={false}/>}
   </>

@@ -136,6 +136,17 @@ function App(){
     const old=p.params[key]
     commit({...p,params:{...p.params,[key]:{...old,value,status:value===null?'unknown':'provisional',source:old.source.includes('правка')?old.source:'Ручная правка · '+old.source}}})
   }
+  const microwave=p.items.find(o=>o.id==='micro')
+  const niche=p.items.find(o=>o.id==='upper11')
+  function changeMicrowave(compact:boolean){
+    if(!microwave||!niche)return
+    update(microwave.id,{
+      w:compact?440:596,h:compact?270:360,d:compact?300:330,
+      x:niche.x+niche.d/2-(compact?173:195),y:niche.y+18,z:niche.z-(compact?35:0),
+      label:compact?'Отдельностоящая СВЧ · 440 × 270 мм':'Встроенная чёрная СВЧ · модуль 600 мм',
+      source:compact?'Размер фасада по ТЗ, глубина ориентировочная':'Габарит фасада для примерки; глубина и монтажные зазоры зависят от модели',
+    })
+  }
   const walkInput=useRef<WalkVector>({right:0,forward:0})
   function switchMode(next:CameraMode){walkInput.current={right:0,forward:0};setMode(next);setPoints([]);if(next==='walk')setMeasure(false)}
   function duplicate(o:Item){
@@ -339,11 +350,17 @@ function App(){
         <button className="primary">Применить к прихожей</button>
       </form>
       <hr/>
+      {microwave&&niche?.w===600&&<label className="stack">Микроволновка в белой нише
+        <select value={microwave.w===440?'compact':'built-in'} onChange={e=>changeMicrowave(e.target.value==='compact')}>
+          <option value="built-in">Встроенная, чёрная · модуль 600 мм</option>
+          <option value="compact">Отдельностоящая, чёрная · 440 × 270 мм</option>
+        </select>
+      </label>}
       <form className="save-form" onSubmit={e=>{e.preventDefault();if(name.trim()){save(name.trim());setMessage('Вариант сохранён.');setModal(null)}}}>
         <input aria-label="Название варианта" placeholder="Название варианта" value={name} onChange={e=>setName(e.target.value)} maxLength={70} required/>
         <button className="primary">Сохранить снимок</button></form>
       <ul className="variants">{variants.map(o=><li key={o.id}><button onClick={()=>{open(o.id);select(null);setModal(null)}}>{o.project.name}</button><button className="delete" aria-label={'Удалить вариант '+o.project.name} onClick={()=>forget(o.id)}>×</button></li>)}</ul>
-      <button onClick={()=>{commit(structuredClone(base));select(null);setPoints([]);setModal(null)}}>Загрузить исходную расстановку</button>
+      <button onClick={()=>{commit(structuredClone(base));select(null);setPoints([]);setModal(null)}}>Загрузить актуальный проект</button>
     </Modal>}
     {modal==='add'&&<Modal title="Добавить мебель" onClose={()=>setModal(null)}>
       <div className="modal-columns"><label className="stack">Вид предмета<select value={kind} onChange={e=>setKind(e.target.value)}>{Object.entries(options).map(([id,[label]])=><option key={id} value={id}>{label}</option>)}</select></label>

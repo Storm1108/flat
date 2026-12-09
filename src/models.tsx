@@ -59,15 +59,18 @@ export function ObjectModel({o,p,selected,onSelect,oakMap}:{o:Item;p:Project;sel
     case 'dublinHall': {
       const cabinet=w*.53, seat=w-cabinet, right=cabinet/2, left=-seat/2
       const seatY=460, topY=h-410, oak='#ba9f80'
-      content=<>{box(w,38,d,0,19,0,oak)}{box(cabinet,h-38,d,left,(h+38)/2,0,oak)}
+      // A face occupies the front 18 mm. Keep the cabinet body behind it.
+      const bodyDepth=d-18, bodyZ=-9
+      content=<>{box(w,38,bodyDepth,0,19,bodyZ,oak)}
+        {box(cabinet-.5,h-38,bodyDepth,left,(h+38)/2,bodyZ,oak)}
         {face(left,(h+38)/2,cabinet-4,h-42,'#e1e0dc')}
-        {box(seat,h-38,19,right,(h+38)/2,-front+10,oak)}
-        {box(seat,seatY-38,d,right,(seatY+38)/2,0,oak)}
+        {box(seat-.5,topY-seatY,19,right,(topY+seatY)/2,-front+9.5,oak)}
+        {box(seat-.5,seatY-38,bodyDepth,right,(seatY+38)/2,bodyZ,oak)}
         {face(right,(seatY+38)/2,seat-4,seatY-42,'#e1e0dc')}
         {box(seat-15,37,d-25,right,seatY+18,0,'#e6e2da',9)}
-        {box(seat,h-topY,d,right,(h+topY)/2,0,oak)}
+        {box(seat-.5,h-topY,bodyDepth,right,(h+topY)/2,bodyZ,oak)}
         {face(right,(h+topY)/2,seat-4,h-topY-4,'#e1e0dc')}
-        {Array.from({length:10},(_,i)=><Box key={i} size={[13,topY-seatY-40,18]} at={[right+(i-4.5)*seat/11,(topY+seatY+40)/2,-front+27]} color={oak}/>)}
+        {Array.from({length:10},(_,i)=><Box key={i} size={[13,topY-seatY-40,18]} at={[right+(i-4.5)*seat/11,(topY+seatY+40)/2,-front+28]} color={oak}/>)}
         {[-1,0,1].map(i=><Box key={i} size={[13,38,28]} at={[right+i*seat/4,topY-120,-front+48]} color={black} radius={3}/>)}</>
       break
     }

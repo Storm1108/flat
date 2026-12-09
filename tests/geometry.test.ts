@@ -32,7 +32,7 @@ test('Стыки наружных стен и перекрытие над окн
   close(shell('bath-north').z+shell('bath-north').d/2,floor('bath').z-floor('bath').d/2)
 })
 test('Мебель и подтверждённые внешние габариты техники',()=>{
-  for(const [id,dims] of Object.entries({hallwardrobe:[1100,2400,500],laundry:[800,900,650],bed:[1400,860,2000],
+  for(const [id,dims] of Object.entries({hallwardrobe:[1100,2400,650],laundry:[800,900,650],bed:[1400,860,2000],
     fridge:[595,2000,675],oven:[448,595,550],micro:[596,360,330],hood:[450,175,305]})){
     const {w,h,d}=item(id);assert.deepEqual([w,h,d],dims)
   }
@@ -106,9 +106,14 @@ test('Зазоры холодильника и положение стираль
   assert.equal(rack.z-rack.w/2,item('desk').z+item('desk').w/2)
   for(const id of ['upper6','upper5','upper9','upper13'])assert.equal(item(id).d,600)
   for(const id of ['upper8','upper10','upper11','upper12'])assert.equal(item(id).d,350)
+  assert.equal(item('wardrobe').h,2500)
+  assert.equal(rack.h,2500)
   const wardrobe=item('hallwardrobe')
   const washer=item('washer'), cabinet=item('laundry')
+  assert.equal(cabinet.z-cabinet.w/2,shell('column').z+shell('column').d/2)
   assert.equal(wardrobe.z-wardrobe.w/2,cabinet.z+cabinet.w/2)
+  assert.equal(wardrobe.d,cabinet.d)
+  assert.equal(washer.z,cabinet.z)
   assert.equal(wardrobe.x-wardrobe.d/2,cabinet.x-cabinet.d/2)
   const washerFront=washer.x-washer.d/2
   const cabinetFront=cabinet.x-cabinet.d/2
